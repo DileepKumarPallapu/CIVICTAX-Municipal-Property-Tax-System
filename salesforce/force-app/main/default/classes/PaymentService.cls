@@ -10,6 +10,8 @@ public with sharing class PaymentService {
         String paymentMethod,
         String transactionId
     ) {
+        CivicTaxPaymentService.requireVerifiedGateway();
+
         if (!CivicTaxSecurityService.canCreateObject('Tax_Payment__c')) {
             throw new CivicTaxSecurityService.SecurityException('Access Denied: Insufficient permissions to create Payment records.');
         }

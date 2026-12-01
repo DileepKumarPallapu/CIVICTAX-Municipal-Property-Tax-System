@@ -157,6 +157,42 @@ private class CivicTaxGatewayAuthTest {
     }
 
     @IsTest
+    static void gatewayCheckReturnsOnlyGenericStatus() {
+        CivicTax_User__c citizen = createCitizen();
+        configureKeys(ACTIVE_KEY_ID, ACTIVE_SECRET, null, null, null);
+        String nonce = 'JJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ';
+        String timestamp = String.valueOf(DateTime.now().getTime() / 1000);
+        String signature = buildSignature(
+            ACTIVE_SECRET,
+            ACTIVE_KEY_ID,
+            nonce,
+            citizen.CivicTax_ID__c,
+            timestamp,
+            'GET',
+            'gateway-check',
+            ''
+        );
+        RestRequest request = buildRequest(
+            ACTIVE_KEY_ID,
+            nonce,
+            citizen.CivicTax_ID__c,
+            timestamp,
+            signature
+        );
+        request.requestURI = '/services/apexrest/civictax/v1/gateway-check';
+        RestContext.request = request;
+        RestContext.response = new RestResponse();
+
+        CivicTaxRestResource.handleGet();
+
+        String responseText = RestContext.response.responseBody.toString();
+        System.assertEquals(200, RestContext.response.statusCode);
+        System.assert(responseText.contains('"status":"OK"'));
+        System.assertEquals(false, responseText.contains(ACTIVE_SECRET));
+        System.assertEquals(false, responseText.contains(citizen.CivicTax_ID__c));
+    }
+
+    @IsTest
     static void externalCitizenCannotReadAnotherCitizensProperty() {
         CivicTax_User__c citizen = createCitizen('gateway-citizen-one', 'First Citizen');
         CivicTax_User__c otherCitizen = createCitizen('gateway-citizen-two', 'Second Citizen');
