@@ -125,6 +125,14 @@ global with sharing class CivicTaxRestResource {
 
             authenticateGatewayRequest(req, endpoint, bodyText);
 
+            if (endpoint == 'gateway-check') {
+                writeJson(200, new Map<String, String>{
+                    'status' => 'OK',
+                    'service' => 'CivicTax Gateway Authentication'
+                });
+                return;
+            }
+
             if (endpoint == 'properties' || endpoint.startsWith('properties/')) {
                 String identifier = endpoint.startsWith('properties/') ? endpoint.substringAfter('properties/') : null;
                 if (String.isNotBlank(identifier) &&

@@ -126,6 +126,46 @@ private class CivicTaxGatewayAuthTest {
     }
 
     @IsTest
+    static void requestBodyTamperingFailsClosed() {
+        configureKeys(ACTIVE_KEY_ID, ACTIVE_SECRET, null, null, null);
+        String userId = 'usr-test-citizen';
+        String nonce = 'HHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH';
+        String timestamp = String.valueOf(DateTime.now().getTime() / 1000);
+        String signature = buildSignature(
+            ACTIVE_SECRET,
+            ACTIVE_KEY_ID,
+            nonce,
+            userId,
+            timestamp,
+            'POST',
+            'properties',
+            '{"propertyNumber":"SIGNED-001"}'
+        );
+        RestRequest request = requestFor(
+            ACTIVE_KEY_ID,
+            nonce,
+            userId,
+            timestamp,
+            signature
+        );
+        request.httpMethod = 'POST';
+
+        Boolean rejected = false;
+        try {
+            CivicTaxGatewayAuth.authenticate(
+                request,
+                'properties',
+                '{"propertyNumber":"TAMPERED-002"}'
+            );
+        } catch (CivicTaxGatewayAuth.GatewayAuthException ex) {
+            rejected = ex.getMessage().contains('signature is invalid');
+        }
+
+        System.assertEquals(true, rejected);
+        System.assertEquals(0, [SELECT count() FROM CivicTax_Gateway_Nonce__c]);
+    }
+
+    @IsTest
     static void expiredTimestampIsRejected() {
         configureKeys(ACTIVE_KEY_ID, ACTIVE_SECRET, null, null, null);
         String nonce = 'CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC';

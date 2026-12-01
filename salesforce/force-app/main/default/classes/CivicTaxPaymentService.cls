@@ -5,11 +5,24 @@
 public with sharing class CivicTaxPaymentService {
 
     public class PaymentException extends Exception {}
+    public class PaymentGatewayUnavailableException extends Exception {}
+    @TestVisible private static Boolean testGatewayEnabled = true;
+
+    public static void requireVerifiedGateway() {
+        Boolean gatewayAvailable = Test.isRunningTest() ? testGatewayEnabled : false;
+        if (!gatewayAvailable) {
+            throw new PaymentGatewayUnavailableException(
+                'Payment settlement is disabled until a verified payment gateway is integrated.'
+            );
+        }
+    }
 
     /**
      * @description Processes and records an incoming taxpayer settlement with concurrency and authorization protection
      */
     public static Tax_Payment__c processPayment(Id assessmentId, Decimal amount, String paymentMethod, String transactionId) {
+        requireVerifiedGateway();
+
         if (!CivicTaxSecurityService.canCreateObject('Tax_Payment__c')) {
             throw new CivicTaxSecurityService.SecurityException('Access Denied: Insufficient permissions to create Payment records.');
         }

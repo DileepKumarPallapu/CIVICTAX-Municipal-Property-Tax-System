@@ -58,6 +58,17 @@ public with sharing class CivicTaxSecurityService {
             [SELECT count() FROM Contact WHERE Id = :contactId] == 0) {
             throw new SecurityException('The mapped Salesforce Contact does not exist.');
         }
+        String normalizedContactId = String.valueOf(contactId);
+        List<CivicTax_User__c> conflictingMappings = [
+            SELECT Id
+            FROM CivicTax_User__c
+            WHERE Salesforce_Contact_ID__c = :normalizedContactId
+              AND Id != :currentUser.Id
+            LIMIT 1
+        ];
+        if (!conflictingMappings.isEmpty()) {
+            throw new SecurityException('The Salesforce Contact is mapped to another CivicTax account.');
+        }
         return contactId;
     }
 
